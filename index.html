@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Town of Erdem - Математикийн цахим хотхон</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- KaTeX CSS & JS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .node-pulse {
+      box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.7);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.7); }
+      70% { box-shadow: 0 0 0 14px rgba(79, 70, 229, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+    }
+    @keyframes slideDown {
+      0% { transform: translateY(-100%); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .animate-sms {
+      animation: slideDown 0.4s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans select-none">
+
+  <!-- ================= SIMULATED SMS TOAST NOTIFICATION ================= -->
+  <div id="smsNotification" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden w-[92%] max-w-md bg-slate-900/95 backdrop-blur-md text-white p-4 rounded-2xl shadow-2xl border border-slate-700 animate-sms cursor-pointer" onclick="autoFillOtp()" title="Дарж кодыг шууд бөглөх">
+    <div class="flex items-start gap-3">
+      <div class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-400/30">
+        <i data-lucide="message-square" class="w-5 h-5"></i>
+      </div>
+      <div class="flex-1">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-0.5">
+          <span class="font-bold text-slate-300">📱 Мессеж (Town of Erdem)</span>
+          <span>Дөнгөж сая</span>
+        </div>
+        <p class="text-sm font-medium leading-snug">
+          Таны баталгаажуулах код: <span id="smsOtpCode" class="font-black text-amber-400 text-lg tracking-wider">0000</span>
+        </p>
+        <span class="text-[11px] text-indigo-300 mt-1 block">Энд дарж кодыг автоматаар бөглөнө үү</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOP NAVBAR ================= -->
+  <header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-700 to-indigo-500 flex items-center justify-center text-white shadow-indigo-200 shadow-md">
+          <i data-lucide="castle" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <span class="text-xl font-black tracking-tight text-slate-900">Town of <span class="text-indigo-600">Erdem</span></span>
+          <span class="text-xs block text-slate-400 font-semibold" id="navUserBadge">Сурагч: Уншиж байна...</span>
+        </div>
+      </div>
+
+      <!-- User Stats & Profile Trigger -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <div class="flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 border border-orange-200 rounded-full text-orange-600 font-bold text-xs sm:text-sm">
+          <i data-lucide="flame" class="w-4 h-4 fill-orange-500 text-orange-500"></i>
+          <span id="statStreak">1</span> өдөр
+        </div>
+
+        <div class="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-full text-amber-600 font-bold text-xs sm:text-sm">
+          <i data-lucide="zap" class="w-4 h-4 fill-amber-500 text-amber-500"></i>
+          <span id="statXP">0</span> XP
+        </div>
+
+        <button onclick="openProfileModal()" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-50 border border-indigo-200 rounded-full text-indigo-700 hover:bg-indigo-100 font-semibold text-xs sm:text-sm transition">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+          <span id="btnProfileLabel">Профайл</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN LAYOUT ================= -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
+    
+    <!-- LEFT: Learning Roadmaps (529 Topics) -->
+    <section class="lg:col-span-3">
+      <!-- Roadmap Header & Grade Switcher -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 mb-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+          <div>
+            <h1 class="text-xl font-bold text-slate-900" id="welcomeUserTitle">Математикийн сургалтын замнал</h1>
+            <p class="text-sm text-slate-500">Нийт 529 сэдвээс эзэмшсэн: <span id="completedCountBadge" class="font-bold text-indigo-600">0</span> / 529</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400 font-medium">Тогтоогдсон түвшин:</span>
+            <span id="currentGradeBadge" class="px-3 py-1 bg-indigo-600 text-white rounded-lg text-sm font-bold">6-р анги</span>
+          </div>
+        </div>
+
+        <!-- Grade Selector Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none" id="gradePillsContainer"></div>
+      </div>
+
+      <!-- Duolingo style vertical node stream -->
+      <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm relative overflow-hidden">
+        <div class="absolute left-1/2 top-10 bottom-10 w-1 bg-slate-200 -translate-x-1/2 rounded-full"></div>
+        <div id="topicNodesContainer" class="relative z-10 flex flex-col items-center gap-10"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Info / Quick Stats Panel -->
+    <aside class="space-y-6">
+      <!-- Active Student Card -->
+      <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-black text-lg shadow-md shadow-indigo-100">
+            <span id="asideAvatarInitial">С</span>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-base" id="asideStudentName">Сурагч</h3>
+            <span class="text-xs text-slate-400 font-medium" id="asideStudentPhone">-</span>
+          </div>
+        </div>
+
+        <div class="space-y-2 text-xs border-t pt-3 text-slate-600">
+          <div class="flex justify-between py-1">
+            <span class="text-slate-400">Сургуулийн анги:</span>
+            <span id="asideSchoolGrade" class="font-bold text-slate-800">-</span>
+          </div>
+          <div class="flex justify-between py-1">
+            <span class="text-slate-400">Бодит эхлэх түвшин:</span>
+            <span id="asideAssignedGrade" class="font-bold text-emerald-600">-</span>
+          </div>
+          <div class="flex justify-between py-1">
+            <span class="text-slate-400">Зорилго:</span>
+            <span id="asideGoal" class="font-semibold text-indigo-600 text-right max-w-[140px] truncate">-</span>
+          </div>
+          <div class="flex justify-between py-1 items-center">
+            <span class="text-slate-400">Утас:</span>
+            <span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 font-bold rounded flex items-center gap-1 text-[11px]">
+              <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Баталгаажсан
+            </span>
+          </div>
+        </div>
+
+        <button onclick="openProfileModal()" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition">
+          Оношилгооны зөвлөмж харах
+        </button>
+      </div>
+
+      <!-- Spaced Repetition Box -->
+      <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 text-white p-6 rounded-3xl shadow-lg shadow-indigo-100">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
+            <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base leading-tight">Сэргээн санах систем</h3>
+            <span class="text-xs text-indigo-200">Spaced Repetition</span>
+          </div>
+        </div>
+        <p class="text-sm text-indigo-100 mb-4">
+          Өмнө үзсэн сэдвүүдээ сэргээн бодож ой санамжаа бататгаарай.
+        </p>
+        <button onclick="openDailyReview()" class="w-full py-2.5 bg-white text-indigo-700 font-bold rounded-xl text-sm shadow hover:bg-indigo-50 transition flex items-center justify-center gap-2">
+          <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+          3 бодлого сэргээх
+        </button>
+      </div>
+
+      <!-- Mastery Rules -->
+      <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+        <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2 text-sm">
+          <i data-lucide="shield-check" class="w-5 h-5 text-emerald-500"></i>
+          Сургалтын баримтлах дүрэм
+        </h3>
+        <ul class="space-y-2.5 text-xs text-slate-600">
+          <li class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0">1</span>
+            <span>Дасгал бүр <strong>15 бодлоготой</strong>.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0">2</span>
+            <span>Алдаа гаргавал дэлгэрэнгүй бодолт гарч, <strong>жагсаалтын төгсгөлд дахин бодуулна</strong>.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0">3</span>
+            <span>Дор хаяж <strong>85% (13/15)</strong> амжилттай бодож дараагийн сэдвийг нээнэ.</span>
+          </li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ================= 1. REGISTRATION & SMS OTP MODAL ================= -->
+  <div id="registrationModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="bg-white max-w-lg w-full rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
+      <!-- Top banner -->
+      <div class="bg-gradient-to-r from-indigo-700 to-indigo-900 p-6 text-white text-center">
+        <div class="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur flex items-center justify-center mx-auto mb-2.5 border border-white/20">
+          <i data-lucide="castle" class="w-7 h-7 text-white"></i>
+        </div>
+        <h2 class="text-2xl font-black">Town of Erdem-д тавтай морил!</h2>
+        <p class="text-xs text-indigo-100 mt-1 max-w-sm mx-auto">
+          Сургалтын хувийн төлөвлөгөөгөө гаргахын тулд утсаа баталгаажуулж, <strong>30 асуулттай сорил</strong>-оо эхлүүлнэ үү.
+        </p>
+      </div>
+
+      <!-- STEP 1: Registration Form -->
+      <div id="regStepDetails" class="p-6 md:p-8 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Таны бүтэн нэр <span class="text-rose-500">*</span></label>
+          <div class="relative">
+            <i data-lucide="user" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="regName" placeholder="Жишээ: Тэмүүлэн" class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-600 focus:bg-white transition font-medium" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Одоо сурч буй анги <span class="text-rose-500">*</span></label>
+            <div class="relative">
+              <i data-lucide="school" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <select id="regGrade" class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-600 focus:bg-white transition font-medium appearance-none">
+                <option value="6">6-р анги</option>
+                <option value="7">7-р анги</option>
+                <option value="8">8-р анги</option>
+                <option value="9">9-р анги</option>
+                <option value="10">10-р анги</option>
+                <option value="11">11-р анги</option>
+                <option value="12" selected>12-р анги / Төгсөх</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Утасны дугаар <span class="text-rose-500">*</span></label>
+            <div class="relative">
+              <i data-lucide="phone" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="tel" id="regPhone" maxlength="8" placeholder="8811XXXX" class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-600 focus:bg-white transition font-medium" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Сурах гол зорилго</label>
+          <div class="relative">
+            <i data-lucide="crosshair" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <select id="regGoal" class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-600 focus:bg-white transition font-medium appearance-none">
+              <option value="ЭЕШ-д 750+ оноо авах">ЭЕШ-д 750+ оноо авах</option>
+              <option value="Суурийн хоцрогдлоо бүрэн арилгах">Суурийн хоцрогдлоо бүрэн арилгах</option>
+              <option value="Сургуулийн дүн, үнэлгээгээ ахиулах">Сургуулийн дүн, үнэлгээгээ ахиулах</option>
+              <option value="Олимпиад ба уралдаанд бэлдэх">Олимпиад ба уралдаанд бэлдэх</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="button" onclick="sendOtpCode()" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-2">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Утас руу баталгаажуулах код авах</span>
+        </button>
+      </div>
+
+      <!-- STEP 2: SMS Verification OTP Screen -->
+      <div id="regStepOtp" class="hidden p-6 md:p-8 space-y-5">
+        <div class="text-center space-y-2">
+          <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto">
+            <i data-lucide="shield-check" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-bold text-slate-900 text-base">Баталгаажуулах код оруулах</h3>
+          <p class="text-xs text-slate-500">
+            Таны <span id="displayTargetPhone" class="font-bold text-indigo-600">8811XXXX</span> дугаарт илгээсэн 4 оронтой кодыг оруулна уу.
+          </p>
+        </div>
+
+        <!-- 4-digit OTP Inputs -->
+        <div class="flex justify-center gap-3">
+          <input type="text" maxlength="1" id="otpDigit1" class="otp-input w-12 h-14 text-center text-2xl font-black bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-indigo-600 focus:bg-white focus:outline-none transition" />
+          <input type="text" maxlength="1" id="otpDigit2" class="otp-input w-12 h-14 text-center text-2xl font-black bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-indigo-600 focus:bg-white focus:outline-none transition" />
+          <input type="text" maxlength="1" id="otpDigit3" class="otp-input w-12 h-14 text-center text-2xl font-black bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-indigo-600 focus:bg-white focus:outline-none transition" />
+          <input type="text" maxlength="1" id="otpDigit4" class="otp-input w-12 h-14 text-center text-2xl font-black bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-indigo-600 focus:bg-white focus:outline-none transition" />
+        </div>
+
+        <div class="text-center text-xs">
+          <span class="text-slate-400">Код ирээгүй юу? </span>
+          <button type="button" id="btnResendOtp" onclick="sendOtpCode(true)" disabled class="text-indigo-600 font-bold hover:underline disabled:text-slate-300">
+            Дахин илгээх (<span id="resendTimer">60</span>s)
+          </button>
+        </div>
+
+        <div class="flex gap-2">
+          <button type="button" onclick="backToRegistrationDetails()" class="w-1/3 py-3 border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold rounded-xl text-xs transition">
+            Буцах
+          </button>
+          <button type="button" onclick="verifyOtpAndProceed()" class="w-2/3 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs shadow-lg shadow-indigo-100 transition flex items-center justify-center gap-2">
+            <span>Баталгаажуулаад сорил эхлэх</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= 2. DIAGNOSTIC PLACEMENT MODAL (30 REAL QUESTIONS) ================= -->
+  <div id="diagnosticModal" class="fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white max-w-2xl w-full rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[95vh]">
+      <!-- Header -->
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Town of Erdem: Түвшин тогтоох сорил</h2>
+          <span class="text-xs text-slate-500">6–12-р ангийн суурь мэдлэгийг оношлох 30 бодлого</span>
+        </div>
+        <span id="diagQuestionCounter" class="px-3 py-1 bg-indigo-100 text-indigo-700 font-bold rounded-full text-xs">1 / 30</span>
+      </div>
+
+      <!-- Linear progress -->
+      <div class="w-full bg-slate-100 h-1.5">
+        <div id="diagProgressBar" class="bg-indigo-600 h-full transition-all duration-300" style="width: 3.33%"></div>
+      </div>
+
+      <!-- Question & options -->
+      <div class="p-6 md:p-8 overflow-y-auto space-y-6 flex-1">
+        <div class="text-center">
+          <span id="diagGradeTierLabel" class="text-xs font-bold text-indigo-600 uppercase tracking-widest bg-indigo-50 px-2.5 py-1 rounded-md">
+            5-6-р ангийн суурь сорил
+          </span>
+          <div id="diagQuestionText" class="katex-target text-xl md:text-2xl text-slate-900 font-semibold my-6 min-h-[60px] flex items-center justify-center"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="diagOptionsContainer">
+          <!-- A, B, V, G -->
+        </div>
+
+        <div class="pt-2">
+          <button onclick="handleDiagAnswer('DONT_KNOW')" class="w-full py-3 border-2 border-dashed border-slate-300 hover:border-rose-400 hover:bg-rose-50/50 text-slate-500 hover:text-rose-600 font-semibold rounded-2xl text-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="help-circle" class="w-4 h-4"></i>
+            Мэдэхгүй (Бодит түвшнээ тодорхойлохын тулд таахгүй алгасах)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 3. DIAGNOSTIC RESULT MODAL (PERSONALIZED EVALUATION) ================= -->
+  <div id="diagResultModal" class="fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white max-w-xl w-full rounded-3xl p-6 md:p-8 space-y-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+      
+      <!-- Greeting Header -->
+      <div class="text-center space-y-2">
+        <div class="w-16 h-16 bg-gradient-to-tr from-indigo-600 to-indigo-500 text-white rounded-3xl flex items-center justify-center mx-auto shadow-lg shadow-indigo-100">
+          <i data-lucide="award" class="w-8 h-8"></i>
+        </div>
+        <h3 class="text-2xl font-black text-slate-900">
+          <span id="resultStudentName" class="text-indigo-600">Сурагч</span>, таны сорилын дүн гарлаа!
+        </h3>
+        <p class="text-xs text-slate-400">Town of Erdem түвшин тогтоох 30 асуулттай сорилын дүгнэлт</p>
+      </div>
+
+      <!-- Current Assigned Grade Card -->
+      <div class="p-5 bg-gradient-to-r from-indigo-50 to-indigo-100/60 rounded-3xl border border-indigo-200 text-center space-y-1">
+        <span class="text-xs font-bold text-indigo-500 uppercase tracking-wider block">Оношлогдсон бодит түвшин:</span>
+        <p class="text-lg md:text-xl font-bold text-slate-800">
+          Та одоо <span id="resultAssignedGradeText" class="text-2xl md:text-3xl font-black text-indigo-700 mx-1">8-р анги</span>-ийн түвшинтэй байна.
+        </p>
+        <span class="text-xs text-slate-500 block pt-1" id="resultTotalScoreText">Шалгалтын гүйцэтгэл: 18 / 30 оноо</span>
+      </div>
+
+      <!-- Weak Topics to Study & Understand (User requested highlight) -->
+      <div class="bg-amber-50/80 border border-amber-200/90 rounded-3xl p-5 space-y-3">
+        <div class="flex items-center gap-2.5 text-amber-900">
+          <div class="w-8 h-8 rounded-xl bg-amber-200/70 text-amber-800 flex items-center justify-center shrink-0">
+            <i data-lucide="book-open-check" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-sm">Таны яг одоо сурч, ойлгох шаардлагатай сэдвүүд:</h4>
+            <span class="text-[11px] text-amber-700">Шалгалтаар хоцрогдол илэрсэн гол сэдвүүд</span>
+          </div>
+        </div>
+
+        <ul class="space-y-2 text-xs text-amber-950 font-medium pl-2" id="weakTopicsList">
+          <!-- Populated by JS -->
+        </ul>
+      </div>
+
+      <!-- Friendly Encouragement Message -->
+      <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <p class="text-xs text-emerald-900 leading-relaxed font-semibold">
+          Эдгээр сэдвүүдийг манай сургалтын замналаас эхлэн дарааллын дагуу анхааралтай сурч ойлгоорой. <strong>Танд сурлагын өндөр амжилт хүсье! 🚀</strong>
+        </p>
+      </div>
+
+      <button onclick="closeDiagResultAndStart()" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl text-sm transition shadow-lg shadow-indigo-100 flex items-center justify-center gap-2">
+        <span>Ойлголоо, хичээлээ эхэлье</span>
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= 4. USER PROFILE & REPORT MODAL ================= -->
+  <div id="profileModal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white max-w-md w-full rounded-3xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="user-check" class="w-5 h-5 text-indigo-600"></i>
+          <h3 class="font-bold text-slate-900">Сурагчийн профайл</h3>
+        </div>
+        <button onclick="closeProfileModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="flex justify-between p-2.5 bg-slate-50 rounded-xl">
+          <span class="text-slate-500">Нэр:</span>
+          <span id="profName" class="font-bold text-slate-800">-</span>
+        </div>
+        <div class="flex justify-between p-2.5 bg-slate-50 rounded-xl">
+          <span class="text-slate-500">Баталгаажсан утас:</span>
+          <span id="profPhone" class="font-bold text-slate-800">-</span>
+        </div>
+        <div class="flex justify-between p-2.5 bg-slate-50 rounded-xl">
+          <span class="text-slate-500">Сурч буй анги:</span>
+          <span id="profSchoolGrade" class="font-bold text-slate-800">-</span>
+        </div>
+        <div class="flex justify-between p-2.5 bg-slate-50 rounded-xl">
+          <span class="text-slate-500">Оношлогдсон түвшин:</span>
+          <span id="profAssignedGrade" class="font-bold text-emerald-600">-</span>
+        </div>
+      </div>
+
+      <div>
+        <h4 class="font-bold text-xs text-slate-700 mb-2">Сурч ойлгох шаардлагатай сэдвүүд:</h4>
+        <div id="profScoreRecap" class="text-xs border border-slate-200 rounded-xl p-3 bg-slate-50/50 space-y-1.5">
+          <!-- Populated -->
+        </div>
+      </div>
+
+      <div class="pt-2 space-y-2">
+        <button onclick="retakeDiagnostic()" class="w-full py-2.5 border border-indigo-200 text-indigo-600 hover:bg-indigo-50 font-bold rounded-xl text-xs transition">
+          Түвшин тогтоох сорилыг дахин өгөх
+        </button>
+        <button onclick="switchAccount()" class="w-full py-2.5 text-rose-600 hover:bg-rose-50 font-bold rounded-xl text-xs transition">
+          Өөр утасны дугаараар шинээр бүртгүүлэх
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 5. PRACTICE ENGINE MODAL ================= -->
+  <div id="practiceModal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white max-w-2xl w-full rounded-3xl shadow-2xl border border-slate-100 flex flex-col max-h-[95vh] overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <button onclick="closePracticeModal()" class="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+          <div>
+            <span id="practiceTopicTitle" class="text-sm font-bold text-slate-800 block">Сэдвийн гарчиг</span>
+            <span id="practiceProgressBadge" class="text-xs text-slate-400">Бодлого 1 / 15</span>
+          </div>
+        </div>
+        <button onclick="toggleTheoryDrawer()" class="px-3 py-1.5 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>Онол / Томьёо</span>
+        </button>
+      </div>
+
+      <div class="w-full bg-slate-100 h-2">
+        <div id="practiceProgressBar" class="bg-indigo-600 h-full transition-all duration-300" style="width: 6.66%;"></div>
+      </div>
+
+      <div class="p-6 md:p-8 overflow-y-auto space-y-6 flex-1">
+        <div class="flex items-center justify-between">
+          <span id="practiceDifficultyTag" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-md border border-emerald-200">
+            Хялбар түвшин (1-4)
+          </span>
+          <span class="text-xs text-slate-400 flex items-center gap-1">
+            <i data-lucide="award" class="w-3.5 h-3.5 text-amber-500"></i> +20 XP
+          </span>
+        </div>
+
+        <div class="py-2 text-center text-xl md:text-2xl text-slate-900 font-medium">
+          <div id="practiceQuestionText" class="katex-target"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="practiceOptionsContainer"></div>
+
+        <!-- Step-by-Step Solution Card -->
+        <div id="solutionBox" class="hidden p-5 bg-rose-50 border border-rose-200 rounded-2xl text-sm space-y-3">
+          <div class="flex items-center gap-2 text-rose-700 font-bold">
+            <i data-lucide="alert-circle" class="w-5 h-5"></i>
+            <span>Алдаа гаргалаа! Алхамчилсан бодолт:</span>
+          </div>
+          <div id="solutionStepsContainer" class="space-y-2 text-slate-700 pl-4 border-l-2 border-rose-300"></div>
+          <p class="text-xs text-rose-600 italic">Энэ төрлийн бодлого дасгалын төгсгөлд дахин давтагдана.</p>
+        </div>
+      </div>
+
+      <div class="p-4 md:p-6 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+        <span id="mistakeQueueCount" class="text-xs text-slate-500 font-medium">Алдаа залруулах дараалал: 0</span>
+        <button id="btnContinuePractice" onclick="nextPracticeQuestion()" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition shadow-indigo-100 shadow-md">
+          Үргэлжлүүлэх
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 6. THEORY DRAWER ================= -->
+  <div id="theoryModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white max-w-lg w-full rounded-3xl shadow-xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="font-bold text-slate-900 flex items-center gap-2 text-base">
+          <i data-lucide="sparkles" class="w-5 h-5 text-indigo-600"></i>
+          Богино онол ба түлхүүр томьёо
+        </h3>
+        <button onclick="toggleTheoryDrawer()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="theoryContent" class="space-y-3 text-sm text-slate-600"></div>
+      <button onclick="toggleTheoryDrawer()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-sm">
+        Ойлголоо
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= 7. DAILY REVIEW MODAL ================= -->
+  <div id="dailyReviewModal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white max-w-lg w-full rounded-3xl shadow-xl p-6 space-y-5">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="rotate-ccw" class="w-5 h-5 text-indigo-600"></i>
+          <h3 class="font-bold text-slate-900">Өдрийн сэргээх дасгал</h3>
+        </div>
+        <button onclick="closeDailyReview()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="reviewBody" class="space-y-4">
+        <p class="text-xs text-slate-500">Өмнөх сэдвүүдээс сонгосон бодлого:</p>
+        <div id="reviewQuestionContainer" class="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-center font-semibold text-lg katex-target"></div>
+        <div id="reviewOptionsContainer" class="grid grid-cols-2 gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT APPLICATION CORE ================= -->
+  <script>
+    /* -------------------------------------------------------------
+       1. 30 DIAGNOSTIC QUESTIONS (with specific topic names)
+    ------------------------------------------------------------- */
+    const DIAGNOSTIC_QUESTIONS = [
+      // --- TIER 6 (Grade 5-6) ---
+      { 
+        tier: 6, 
+        tierName: "6-р анги: Энгийн ба аравтын бутархай, сөрөг тоо",
+        topicTitle: "Энгийн бутархайг ижил хуваарьтай болгон нэмэх, хасах",
+        q: "\\frac{3}{8} + \\frac{1}{4} = ?", 
+        opts: ["\\frac{4}{12}", "\\frac{5}{8}", "\\frac{4}{8}", "\\frac{7}{8}"], 
+        ans: "Б" 
+      },
+      { 
+        tier: 6, 
+        tierName: "6-р анги: Энгийн ба аравтын бутархай, сөрөг тоо",
+        topicTitle: "Аравтын бутархайг үржүүлэх ба таслал шилжүүлэх",
+        q: "0.4 \\times 2.5 = ?", 
+        opts: ["1", "10", "0.1", "0.01"], 
+        ans: "А" 
+      },
+      { 
+        tier: 6, 
+        tierName: "6-р анги: Энгийн ба аравтын бутархай, сөрөг тоо",
+        topicTitle: "Сөрөг бүхэл тоонуудын хасах үйлдэл ба хаалт задлах",
+        q: "(-15) - (-9) = ?", 
+        opts: ["-24", "24", "-6", "6"], 
+        ans: "В" 
+      },
+      { 
+        tier: 6, 
+        tierName: "6-р анги: Энгийн ба аравтын бутархай, сөрөг тоо",
+        topicTitle: "Тоонуудын Хамгийн Их Ерөнхий Хуваагч (ХИЕХ) олох",
+        q: "24 \\text{ ба } 36 \\text{-ийн Хамгийн Их Ерөнхий Хуваагч (ХИЕХ) хэд вэ?}", 
+        opts: ["6", "72", "18", "12"], 
+        ans: "Г" 
+      },
+      { 
+        tier: 6, 
+        tierName: "6-р анги: Энгийн ба аравтын бутархай, сөрөг тоо",
+        topicTitle: "Нэг хувьсагчтай энгийн шугаман тэгшитгэл бодох",
+        q: "\\frac{x}{4} + 3 = 8 \\implies x = ?", 
+        opts: ["20", "44", "14", "5"], 
+        ans: "А" 
+      },
+
+      // --- TIER 7 (Grade 7) ---
+      { 
+        tier: 7, 
+        tierName: "7-р анги: Зэрэг, шугаман илэрхийлэл, геометрийн үндэс",
+        topicTitle: "Ижил суурьтай зэргүүдийг үржүүлэх, хуваах чанар",
+        q: "\\frac{2^5 \\cdot 2^3}{2^4} = ?", 
+        opts: ["8", "32", "16", "4"], 
+        ans: "В" 
+      },
+      { 
+        tier: 7, 
+        tierName: "7-р анги: Зэрэг, шугаман илэрхийлэл, геометрийн үндэс",
+        topicTitle: "Алгебрын шугаман илэрхийллийн хаалт задлах, эмхэтгэх",
+        q: "3(2x - 5) - 4(x - 2) \\text{ илэрхийллийг хялбарчил:}", 
+        opts: ["2x - 23", "2x - 7", "10x - 7", "2x + 7"], 
+        ans: "Б" 
+      },
+      { 
+        tier: 7, 
+        tierName: "7-р анги: Зэрэг, шугаман илэрхийлэл, геометрийн үндэс",
+        topicTitle: "Гурвалжны дотоод өнцгүүдийн нийлбэрийн чанар",
+        q: "\\text{Гурвалжны хоёр өнцөг нь } 70^\\circ \\text{ ба } 45^\\circ \\text{ бол 3 дахь өнцөг:}", 
+        opts: ["65^\\circ", "75^\\circ", "55^\\circ", "80^\\circ"], 
+        ans: "А" 
+      },
+      { 
+        tier: 7, 
+        tierName: "7-р анги: Зэрэг, шугаман илэрхийлэл, геометрийн үндэс",
+        topicTitle: "Хувьсагч нь хоёр талдаа байгаа шугаман тэгшитгэл бодох",
+        q: "5x - 12 = 2x + 9 \\implies x = ?", 
+        opts: ["3", "6", "-7", "7"], 
+        ans: "Г" 
+      },
+      { 
+        tier: 7, 
+        tierName: "7-р анги: Зэрэг, шугаман илэрхийлэл, геометрийн үндэс",
+        topicTitle: "Сөрөг суурьтай тооны тэгш ба сондгой зэрэг",
+        q: "(-3)^3 - (-2)^2 = ?", 
+        opts: ["-31", "-23", "23", "-35"], 
+        ans: "А" 
+      },
+
+      // --- TIER 8 (Grade 8) ---
+      { 
+        tier: 8, 
+        tierName: "8-р анги: Үржигдэхүүн задлах, шугаман функц, тэгшитгэлийн систем",
+        topicTitle: "Квадратуудын ялгаврын томьёогоор үржигдэхүүн болгон задлах",
+        q: "4x^2 - 25 \\text{ олон гишүүнтийг үржигдэхүүн болгон задал:}", 
+        opts: ["(4x - 5)(4x + 5)", "(2x - 5)^2", "(2x - 5)(2x + 5)", "(2x + 25)(2x - 1)"], 
+        ans: "В" 
+      },
+      { 
+        tier: 8, 
+        tierName: "8-р анги: Үржигдэхүүн задлах, шугаман функц, тэгшитгэлийн систем",
+        topicTitle: "Шугаман функцийн график тэнхлэгүүдтэй огтлолцох цэг олох",
+        q: "y = -3x + 6 \\text{ шулууны } Ox \\text{ тэнхлэгтэй огтлолцох цэг:}", 
+        opts: ["(0, 6)", "(2, 0)", "(-2, 0)", "(3, 0)"], 
+        ans: "Б" 
+      },
+      { 
+        tier: 8, 
+        tierName: "8-р анги: Үржигдэхүүн задлах, шугаман функц, тэгшитгэлийн систем",
+        topicTitle: "Хоёр хувьсагчтай шугаман тэгшитгэлийн систем бодох",
+        q: "\\begin{cases} 2x + y = 10 \\\\ x - y = 2 \\end{cases} \\text{ системийн шийд } (x, y):", 
+        opts: ["(3, 4)", "(5, 0)", "(2, 4)", "(4, 2)"], 
+        ans: "Г" 
+      },
+      { 
+        tier: 8, 
+        tierName: "8-р анги: Үржигдэхүүн задлах, шугаман функц, тэгшитгэлийн систем",
+        topicTitle: "Пифагорын теорем ашиглан тэгш өнцөгт гурвалжны тал олох",
+        q: "\\text{Катетууд нь } 6 \\text{ ба } 8 \\text{ см тэгш өнцөгт гурвалжны гипотенуз:}", 
+        opts: ["10 \\text{ см}", "14 \\text{ см}", "12 \\text{ см}", "48 \\text{ см}"], 
+        ans: "А" 
+      },
+      { 
+        tier: 8, 
+        tierName: "8-р анги: Үржигдэхүүн задлах, шугаман функц, тэгшитгэлийн систем",
+        topicTitle: "Квадрат язгуурыг язгуурын тэмдгийн өмнө гаргаж хялбарчлах",
+        q: "\\sqrt{75} - \\sqrt{12} = ?", 
+        opts: ["\\sqrt{63}", "3\\sqrt{3}", "7\\sqrt{3}", "6"], 
+        ans: "Б" 
+      },
+
+      // --- TIER 9 (Grade 9) ---
+      { 
+        tier: 9, 
+        tierName: "9-р анги: Квадрат тэгшитгэл, парабол, тэнцэтгэл биш",
+        topicTitle: "Квадрат тэгшитгэлийн язгуурыг олох ба Виетийн теорем",
+        q: "x^2 - 7x + 10 = 0 \\text{ тэгшитгэлийн язгуурууд:}", 
+        opts: ["x_1 = 2, \\, x_2 = 5", "x_1 = -2, \\, x_2 = -5", "x_1 = 1, \\, x_2 = 10", "x_1 = -1, \\, x_2 = -10"], 
+        ans: "А" 
+      },
+      { 
+        tier: 9, 
+        tierName: "9-р анги: Квадрат тэгшитгэл, парабол, тэнцэтгэл биш",
+        topicTitle: "Парабол квадрат функцийн оройн координат тодорхойлох",
+        q: "y = x^2 - 6x + 5 \\text{ параболын оройн координат } (x_0, y_0):", 
+        opts: ["(-3, -4)", "(3, 4)", "(3, -4)", "(0, 5)"], 
+        ans: "В" 
+      },
+      { 
+        tier: 9, 
+        tierName: "9-р анги: Квадрат тэгшитгэл, парабол, тэнцэтгэл биш",
+        topicTitle: "Шугаман тэнцэтгэл биш бодох ба тэмдэг эргүүлэх дүрэм",
+        q: "3x - 5 \\ge 5x + 7 \\implies x = ?", 
+        opts: ["x \\ge -6", "x \\le 6", "x > -6", "x \\le -6"], 
+        ans: "Г" 
+      },
+      { 
+        tier: 9, 
+        tierName: "9-р анги: Квадрат тэгшитгэл, парабол, тэнцэтгэл биш",
+        topicTitle: "Геометр прогрессийн эхний n гишүүний нийлбэрийн томьёо",
+        q: "b_1 = 3, \\, q = 2 \\text{ геометр прогрессийн эхний } 4 \\text{ гишүүний нийлбэр } S_4 = ?", 
+        opts: ["45", "24", "30", "48"], 
+        ans: "А" 
+      },
+      { 
+        tier: 9, 
+        tierName: "9-р анги: Квадрат тэгшитгэл, парабол, тэнцэтгэл биш",
+        topicTitle: "Талбай ба периметрийн холбоотой геометр үгийн бодлого",
+        q: "\\text{Тэгш өнцөгтийн урт нь өргөнөөсөө 3 см урт ба талбай нь } 40 \\text{ см}^2 \\text{ бол периметр:}", 
+        opts: ["13 \\text{ см}", "26 \\text{ см}", "24 \\text{ см}", "32 \\text{ см}"], 
+        ans: "Б" 
+      },
+
+      // --- TIER 10 (Grade 10) ---
+      { 
+        tier: 10, 
+        tierName: "10-р анги: Логарифм, тригонометр, функцийн шинж чанар, вектор",
+        topicTitle: "Логарифмын үндсэн тодорхойлолт ба чанаруудыг хэрэглэх",
+        q: "\\log_3 81 + \\log_2 \\frac{1}{8} = ?", 
+        opts: ["7", "2", "1", "-1"], 
+        ans: "В" 
+      },
+      { 
+        tier: 10, 
+        tierName: "10-р анги: Логарифм, тригонометр, функцийн шинж чанар, вектор",
+        topicTitle: "Мохоо өнцгийн тригонометр утгууд (Эмхэтгэлийн томьёо)",
+        q: "\\sin 150^\\circ + \\cos 120^\\circ = ?", 
+        opts: ["1", "\\frac{\\sqrt{3}}{2}", "-\\frac{1}{2}", "0"], 
+        ans: "Г" 
+      },
+      { 
+        tier: 10, 
+        tierName: "10-р анги: Логарифм, тригонометр, функцийн шинж чанар, вектор",
+        topicTitle: "Тэгш язгуур агуулсан функцийн тодорхойлогдох муж олох",
+        q: "f(x) = \\sqrt{8 - 2x} \\text{ функцийн тодорхойлогдох муж:}", 
+        opts: ["x \\le 4", "x \\ge 4", "x < 4", "x \\in \\mathbb{R}"], 
+        ans: "А" 
+      },
+      { 
+        tier: 10, 
+        tierName: "10-р анги: Логарифм, тригонометр, функцийн шинж чанар, вектор",
+        topicTitle: "Векторын урт ба хоёр векторын скаляр үржвэр олох",
+        q: "\\vec{a} = (3, -4) \\text{ урт ба } \\vec{b} = (2, 1) \\text{ вектортой скаляр үржвэр } \\vec{a}\\cdot\\vec{b}:", 
+        opts: ["|\\vec{a}|=5, \\; \\vec{a}\\cdot\\vec{b}=10", "|\\vec{a}|=5, \\; \\vec{a}\\cdot\\vec{b}=2", "|\\vec{a}|=7, \\; \\vec{a}\\cdot\\vec{b}=2", "|\\vec{a}|=25, \\; \\vec{a}\\cdot\\vec{b}=-2"], 
+        ans: "Б" 
+      },
+      { 
+        tier: 10, 
+        tierName: "10-р анги: Логарифм, тригонометр, функцийн шинж чанар, вектор",
+        topicTitle: "Хувьсагч шилжүүлэн квадрат тэгшитгэлд шилжих илтгэгч тэгшитгэл",
+        q: "4^x - 5 \\cdot 2^x + 4 = 0 \\text{ тэгшитгэлийн язгуурууд:}", 
+        opts: ["x_1 = 1, \\, x_2 = 4", "x_1 = -1, \\, x_2 = 2", "x_1 = 0, \\, x_2 = 2", "x = 2"], 
+        ans: "В" 
+      },
+
+      // --- TIER 11-12 (Grade 11-12 & ЭЕШ) ---
+      { 
+        tier: 11, 
+        tierName: "11-12-р анги: Уламжлал, интеграл, математик анализ & ЭЕШ",
+        topicTitle: "Олон гишүүнт функцийн уламжлал олох дүрэм",
+        q: "f(x) = 2x^3 - 9x^2 + 12x - 5 \\implies f'(x) = ?", 
+        opts: ["6x^2 - 9x + 12", "3x^2 - 18x + 12", "6x^3 - 18x + 12", "6x^2 - 18x + 12"], 
+        ans: "Г" 
+      },
+      { 
+        tier: 11, 
+        tierName: "11-12-р анги: Уламжлал, интеграл, математик анализ & ЭЕШ",
+        topicTitle: "Функцийн хязгаар дахь тодорхойгүй байдлыг арилгах",
+        q: "\\lim_{x \\to 3} \\frac{x^2 - 9}{x - 3} = ?", 
+        opts: ["6", "0", "3", "\\infty"], 
+        ans: "А" 
+      },
+      { 
+        tier: 12, 
+        tierName: "11-12-р анги: Уламжлал, интеграл, математик анализ & ЭЕШ",
+        topicTitle: "Тодорхойгүй интеграл ба эх функц олох",
+        q: "\\int (6x^2 - 4x + 3) \\, dx = ?", 
+        opts: ["12x - 4 + C", "2x^3 - 2x^2 + 3x + C", "3x^3 - 4x^2 + 3x + C", "6x^3 - 2x^2 + 3x + C"], 
+        ans: "Б" 
+      },
+      { 
+        tier: 12, 
+        tierName: "11-12-р анги: Уламжлал, интеграл, математик анализ & ЭЕШ",
+        topicTitle: "Тодорхой интеграл ба Ньютон-Лейбницийн томьёо",
+        q: "\\int_{0}^{2} (3x^2 + 1) \\, dx = ?", 
+        opts: ["8", "12", "10", "14"], 
+        ans: "В" 
+      },
+      { 
+        tier: 12, 
+        tierName: "11-12-р анги: Уламжлал, интеграл, математик анализ & ЭЕШ",
+        topicTitle: "Муруйн өгөгдсөн цэг дэх шүргэгч шулууны өнцгийн коэффициент",
+        q: "y = x^2 - 3x + 2 \\text{ параболын } x_0 = 2 \\text{ цэгт татсан шүргэгч шулууны налуу } k = ?", 
+        opts: ["3", "0", "-1", "1"], 
+        ans: "Г" 
+      }
+    ];
+
+    /* -------------------------------------------------------------
+       2. CURRICULUM SETUP (529 TOPICS)
+    ------------------------------------------------------------- */
+    const GRADE_CONFIG = [
+      { grade: 6, count: 32, label: "6-р анги" },
+      { grade: 7, count: 40, label: "7-р анги" },
+      { grade: 8, count: 35, label: "8-р анги" },
+      { grade: 9, count: 61, label: "9-р анги" },
+      { grade: 10, count: 122, label: "10-р анги" },
+      { grade: 11, count: 36, label: "11-р анги" },
+      { grade: 12, count: 203, label: "12-р анги (ЭЕШ)" }
+    ];
+
+    const SAMPLE_CURRICULUM = {
+      6: [
+        "Энгийн бутархайн нэмэх, хасах", "Энгийн бутархайн үржүүлэх, хуваах",
+        "Аравтын бутархай ба процент", "Сөрөг тоо, тоон шулуун",
+        "Харьцаа ба пропорц", "Тэгш өнцөгт параллелепипед"
+      ],
+      7: [
+        "Бүхэл тоон олонлог ба үйлдэл", "Зэрэг ба язгуурын чанарууд",
+        "Алгебрын шугаман илэрхийлэл", "Нэг хувьсагчтай тэгшитгэл",
+        "Гурвалжны дотоод өнцөг", "Өгөгдлийн дундаж ба медиан"
+      ],
+      8: [
+        "Олон гишүүнтийг үржигдэхүүн болгох", "Шугаман функц y = kx + b",
+        "Шугаман тэгшитгэлийн систем", "Пифагорын теорем",
+        "Тойрог ба шүргэгч", "Магадлалын үндэс"
+      ],
+      9: [
+        "Квадрат язгуурын адилтгал", "Квадрат тэгшитгэл (Виет)",
+        "Квадрат функцийн график", "Шугаман тэнцэтгэл биш",
+        "Төсөөтэй гурвалжин", "Геометр прогресс"
+      ],
+      10: [
+        "Олонлогийн нэгдэл, огтлолцол", "Функцийн ТМ ба УМ",
+        "Илтгэгч функц ба тэгшитгэл", "Логарифмын үндсэн чанарууд",
+        "Тригонометрийн үндсэн адилтгал", "Векторын скаляр үржвэр"
+      ],
+      11: [
+        "Тригонометр тэгшитгэл бодох", "Дарааллын хязгаар",
+        "Уламжлалын тодорхойлолт", "Функцийн өсөх, буурах завсар",
+        "Орон зайн координат", "Комбинаторик: Сэлгэмэл, хэсэглэл"
+      ],
+      12: [
+        "Тодорхойгүй интегралын аргууд", "Ньютон-Лейбницийн томьёо",
+        "Огторгуйн биетүүдийн эзлэхүүн", "Санамсаргүй хэмжигдэхүүн",
+        "Шүргэгч шулууны тэгшитгэл", "ЭЕШ: Аналитик геометр ба цогц сорил"
+      ]
+    };
+
+    const ALL_TOPICS = [];
+    GRADE_CONFIG.forEach(cfg => {
+      const realTitles = SAMPLE_CURRICULUM[cfg.grade] || [];
+      for (let i = 1; i <= cfg.count; i++) {
+        const title = realTitles[i - 1] || `${cfg.grade}-р анги: Бүлэг сэдэв #${i}`;
+        ALL_TOPICS.push({
+          id: `g${cfg.grade}_t${i}`,
+          grade: cfg.grade,
+          index: i,
+          title: title,
+          unlocked: false,
+          completed: false,
+          accuracy: 0
+        });
+      }
+    });
+
+    /* -------------------------------------------------------------
+       3. PERSISTENT STORAGE & USER STATE
+    ------------------------------------------------------------- */
+    const STORAGE_KEY = 'town_of_erdem_user_profile_v2';
+
+    let userState = {
+      isRegistered: false,
+      isPhoneVerified: false,
+      name: "",
+      schoolGrade: "12",
+      phone: "",
+      goal: "ЭЕШ-д 750+ оноо авах",
+      currentGrade: 6,
+      streak: 1,
+      xp: 0,
+      completedTopicIds: [],
+      diagnosticCompleted: false,
+      diagnosticReport: null
+    };
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          userState = { ...userState, ...parsed };
+          
+          applyUnlockedGradeToTopics(userState.currentGrade);
+          userState.completedTopicIds.forEach(id => {
+            const t = ALL_TOPICS.find(item => item.id === id);
+            if (t) {
+              t.completed = true;
+              t.unlocked = true;
+            }
+          });
+        } catch (e) {
+          console.error("Local storage load failed:", e);
+        }
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(userState));
+      updateUI();
+    }
+
+    function applyUnlockedGradeToTopics(assignedGrade) {
+      ALL_TOPICS.forEach(topic => {
+        if (topic.grade < assignedGrade) {
+          topic.completed = true;
+          topic.unlocked = true;
+          if (!userState.completedTopicIds.includes(topic.id)) {
+            userState.completedTopicIds.push(topic.id);
+          }
+        } else if (topic.grade === assignedGrade && topic.index <= 3) {
+          topic.unlocked = true;
+        }
+      });
+    }
+
+    function updateUI() {
+      document.getElementById('statStreak').textContent = userState.streak;
+      document.getElementById('statXP').textContent = userState.xp;
+      document.getElementById('completedCountBadge').textContent = userState.completedTopicIds.length;
+      document.getElementById('currentGradeBadge').textContent = `${userState.currentGrade}-р анги`;
+
+      if (userState.isRegistered && userState.name) {
+        document.getElementById('navUserBadge').textContent = `Сурагч: ${userState.name}`;
+        document.getElementById('welcomeUserTitle').textContent = `${userState.name}-ийн сургалтын замнал`;
+        document.getElementById('asideStudentName').textContent = userState.name;
+        document.getElementById('asideAvatarInitial').textContent = userState.name.charAt(0).toUpperCase();
+        document.getElementById('asideStudentPhone').textContent = userState.phone ? `Утас: ${userState.phone}` : '-';
+        document.getElementById('asideSchoolGrade').textContent = `${userState.schoolGrade}-р анги`;
+        document.getElementById('asideAssignedGrade').textContent = `${userState.currentGrade}-р анги`;
+        document.getElementById('asideGoal').textContent = userState.goal;
+        document.getElementById('btnProfileLabel').textContent = userState.name;
+      } else {
+        document.getElementById('navUserBadge').textContent = "Сурагч: Зочин";
+      }
+    }
+
+    /* -------------------------------------------------------------
+       4. PHONE SMS OTP VERIFICATION LOGIC
+    ------------------------------------------------------------- */
+    let currentOtp = null;
+    let otpCountdown = 60;
+    let otpInterval = null;
+
+    function sendOtpCode(isResend = false) {
+      const name = document.getElementById('regName').value.trim();
+      const phone = document.getElementById('regPhone').value.trim();
+
+      if (!name) {
+        alert("Та нэрээ оруулна уу.");
+        document.getElementById('regName').focus();
+        return;
+      }
+      if (!phone || phone.length < 8) {
+        alert("Та 8 оронтой зөв утасны дугаар оруулна уу.");
+        document.getElementById('regPhone').focus();
+        return;
+      }
+
+      currentOtp = Math.floor(1000 + Math.random() * 9000).toString();
+
+      document.getElementById('smsOtpCode').textContent = currentOtp;
+      const smsToast = document.getElementById('smsNotification');
+      smsToast.classList.remove('hidden');
+
+      document.getElementById('regStepDetails').classList.add('hidden');
+      document.getElementById('regStepOtp').classList.remove('hidden');
+      document.getElementById('displayTargetPhone').textContent = `+976 ${phone}`;
+
+      clearOtpInputs();
+      document.getElementById('otpDigit1').focus();
+
+      startOtpCountdown();
+    }
+
+    function startOtpCountdown() {
+      clearInterval(otpInterval);
+      otpCountdown = 60;
+      const timerSpan = document.getElementById('resendTimer');
+      const resendBtn = document.getElementById('btnResendOtp');
+      resendBtn.disabled = true;
+
+      otpInterval = setInterval(() => {
+        otpCountdown--;
+        timerSpan.textContent = otpCountdown;
+        if (otpCountdown <= 0) {
+          clearInterval(otpInterval);
+          resendBtn.disabled = false;
+        }
+      }, 1000);
+    }
+
+    function autoFillOtp() {
+      if (!currentOtp) return;
+      document.getElementById('otpDigit1').value = currentOtp[0];
+      document.getElementById('otpDigit2').value = currentOtp[1];
+      document.getElementById('otpDigit3').value = currentOtp[2];
+      document.getElementById('otpDigit4').value = currentOtp[3];
+      document.getElementById('otpDigit4').focus();
+    }
+
+    function clearOtpInputs() {
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`otpDigit${i}`).value = '';
+      }
+    }
+
+    function backToRegistrationDetails() {
+      document.getElementById('regStepOtp').classList.add('hidden');
+      document.getElementById('regStepDetails').classList.remove('hidden');
+      clearInterval(otpInterval);
+    }
+
+    function setupOtpInputListeners() {
+      for (let i = 1; i <= 4; i++) {
+        const input = document.getElementById(`otpDigit${i}`);
+        input.addEventListener('input', (e) => {
+          if (e.target.value.length === 1 && i < 4) {
+            document.getElementById(`otpDigit${i + 1}`).focus();
+          }
+        });
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !e.target.value && i > 1) {
+            document.getElementById(`otpDigit${i - 1}`).focus();
+          }
+        });
+      }
+    }
+
+    function verifyOtpAndProceed() {
+      const enteredCode = 
+        document.getElementById('otpDigit1').value +
+        document.getElementById('otpDigit2').value +
+        document.getElementById('otpDigit3').value +
+        document.getElementById('otpDigit4').value;
+
+      if (enteredCode.length < 4) {
+        alert("Та 4 оронтой кодыг бүрэн оруулна уу.");
+        return;
+      }
+
+      if (enteredCode !== currentOtp) {
+        alert("Баталгаажуулах код буруу байна! Дэлгэцийн дээд талд ирсэн мессежийн кодыг шалгана уу.");
+        return;
+      }
+
+      document.getElementById('smsNotification').classList.add('hidden');
+
+      const name = document.getElementById('regName').value.trim();
+      const schoolGrade = document.getElementById('regGrade').value;
+      const phone = document.getElementById('regPhone').value.trim();
+      const goal = document.getElementById('regGoal').value;
+
+      userState.isRegistered = true;
+      userState.isPhoneVerified = true;
+      userState.name = name;
+      userState.schoolGrade = schoolGrade;
+      userState.phone = phone;
+      userState.goal = goal;
+
+      saveState();
+
+      document.getElementById('registrationModal').classList.add('hidden');
+      openDiagnosticTest();
+    }
+
+    function checkUserFlowOnStartup() {
+      if (!userState.isRegistered || !userState.isPhoneVerified) {
+        document.getElementById('registrationModal').classList.remove('hidden');
+      } else if (!userState.diagnosticCompleted) {
+        openDiagnosticTest();
+      } else {
+        selectedGradeView = userState.currentGrade;
+        renderGradePills();
+        renderTopicNodes();
+      }
+    }
+
+    /* -------------------------------------------------------------
+       5. STRICT DIAGNOSTIC PLACEMENT & PERSONALIZED EVALUATION
+    ------------------------------------------------------------- */
+    let diagCurrentIdx = 0;
+    let diagAnswers = [];
+
+    function openDiagnosticTest() {
+      diagCurrentIdx = 0;
+      diagAnswers = [];
+      document.getElementById('diagnosticModal').classList.remove('hidden');
+      loadDiagQuestion();
+    }
+
+    function loadDiagQuestion() {
+      if (diagCurrentIdx >= DIAGNOSTIC_QUESTIONS.length) {
+        evaluatePlacementStrictly();
+        return;
+      }
+
+      const qData = DIAGNOSTIC_QUESTIONS[diagCurrentIdx];
+      document.getElementById('diagQuestionCounter').textContent = `${diagCurrentIdx + 1} / ${DIAGNOSTIC_QUESTIONS.length}`;
+      document.getElementById('diagProgressBar').style.width = `${((diagCurrentIdx + 1) / DIAGNOSTIC_QUESTIONS.length) * 100}%`;
+      document.getElementById('diagGradeTierLabel').textContent = qData.tierName;
+
+      const qText = document.getElementById('diagQuestionText');
+      try {
+        qText.innerHTML = katex.renderToString(qData.q, { displayMode: true, throwOnError: false });
+      } catch {
+        qText.textContent = qData.q;
+      }
+
+      const optContainer = document.getElementById('diagOptionsContainer');
+      optContainer.innerHTML = '';
+      const labels = ['А', 'Б', 'В', 'Г'];
+      qData.opts.forEach((optLatex, i) => {
+        const btn = document.createElement('button');
+        btn.className = "p-4 border-2 border-slate-200 hover:border-indigo-500 rounded-2xl flex items-center gap-3 text-left transition bg-white";
+        
+        let mathRender = '';
+        try {
+          mathRender = katex.renderToString(optLatex, { throwOnError: false });
+        } catch {
+          mathRender = optLatex;
+        }
+
+        btn.innerHTML = `
+          <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-bold flex items-center justify-center shrink-0">${labels[i]}</span>
+          <span class="text-base text-slate-800">${mathRender}</span>
+        `;
+        btn.onclick = () => handleDiagAnswer(labels[i]);
+        optContainer.appendChild(btn);
+      });
+      lucide.createIcons();
+    }
+
+    function handleDiagAnswer(choice) {
+      const qData = DIAGNOSTIC_QUESTIONS[diagCurrentIdx];
+      const isCorrect = choice === qData.ans;
+      diagAnswers.push({
+        idx: diagCurrentIdx,
+        tier: qData.tier,
+        topicTitle: qData.topicTitle,
+        isCorrect: isCorrect,
+        dontKnow: choice === 'DONT_KNOW',
+        userChoice: choice,
+        correctChoice: qData.ans
+      });
+      diagCurrentIdx++;
+      loadDiagQuestion();
+    }
+
+    function evaluatePlacementStrictly() {
+      document.getElementById('diagnosticModal').classList.add('hidden');
+
+      const tierBreakdown = {
+        6: { total: 5, correct: 0 },
+        7: { total: 5, correct: 0 },
+        8: { total: 5, correct: 0 },
+        9: { total: 5, correct: 0 },
+        10: { total: 5, correct: 0 },
+        11: { total: 5, correct: 0 }
+      };
+
+      const failedTopics = [];
+      let totalScore = 0;
+
+      diagAnswers.forEach(ans => {
+        let t = ans.tier;
+        if (t === 12) t = 11;
+        if (ans.isCorrect) {
+          tierBreakdown[t].correct++;
+          totalScore++;
+        } else {
+          // Record failed specific topic
+          failedTopics.push({
+            tier: ans.tier,
+            topic: ans.topicTitle
+          });
+        }
+      });
+
+      // Strict sequential grade determination
+      let assignedGrade = 6;
+      if (tierBreakdown[6].correct < 3) assignedGrade = 6;
+      else if (tierBreakdown[7].correct < 3) assignedGrade = 7;
+      else if (tierBreakdown[8].correct < 3) assignedGrade = 8;
+      else if (tierBreakdown[9].correct < 3) assignedGrade = 9;
+      else if (tierBreakdown[10].correct < 3) assignedGrade = 10;
+      else if (tierBreakdown[11].correct < 3) assignedGrade = 11;
+      else assignedGrade = 12;
+
+      // Extract unique top weak topics for the student (up to 5 most important)
+      const uniqueWeakTopics = [];
+      failedTopics.forEach(item => {
+        if (!uniqueWeakTopics.includes(item.topic)) {
+          uniqueWeakTopics.push(item.topic);
+        }
+      });
+      const topWeakTopics = uniqueWeakTopics.slice(0, 5);
+
+      userState.currentGrade = assignedGrade;
+      userState.diagnosticCompleted = true;
+      userState.diagnosticReport = {
+        totalScore: totalScore,
+        tierBreakdown: tierBreakdown,
+        assignedGrade: assignedGrade,
+        weakTopics: topWeakTopics,
+        date: new Date().toLocaleDateString('mn-MN')
+      };
+
+      applyUnlockedGradeToTopics(assignedGrade);
+      saveState();
+
+      // RENDER PERSONALIZED RESULT SCREEN
+      document.getElementById('resultStudentName').textContent = userState.name;
+      document.getElementById('resultAssignedGradeText').textContent = `${assignedGrade}-р анги`;
+      document.getElementById('resultTotalScoreText').textContent = `Нийт авсан оноо: ${totalScore} / 30 (${Math.round((totalScore / 30) * 100)}%)`;
+
+      // Render weak topics list
+      const weakListContainer = document.getElementById('weakTopicsList');
+      weakListContainer.innerHTML = '';
+      if (topWeakTopics.length > 0) {
+        topWeakTopics.forEach((tName, i) => {
+          const li = document.createElement('li');
+          li.className = "flex items-start gap-2";
+          li.innerHTML = `
+            <span class="w-5 h-5 rounded-full bg-amber-200/80 text-amber-900 font-bold flex items-center justify-center text-[10px] shrink-0 mt-0.5">${i + 1}</span>
+            <span class="leading-snug">${tName}</span>
+          `;
+          weakListContainer.appendChild(li);
+        });
+      } else {
+        weakListContainer.innerHTML = `
+          <li class="text-emerald-700 font-bold flex items-center gap-2">
+            <i data-lucide="check" class="w-4 h-4"></i> Та суурь сэдвүүд дээр онц сайн ажиллалаа! Хоцрогдсон сэдэв илэрсэнгүй.
+          </li>
+        `;
+      }
+
+      document.getElementById('diagResultModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDiagResultAndStart() {
+      document.getElementById('diagResultModal').classList.add('hidden');
+      selectedGradeView = userState.currentGrade;
+      renderGradePills();
+      renderTopicNodes();
+      updateUI();
+    }
+
+    /* -------------------------------------------------------------
+       6. PROFILE MODAL
+    ------------------------------------------------------------- */
+    function openProfileModal() {
+      document.getElementById('profName').textContent = userState.name || "-";
+      document.getElementById('profPhone').textContent = userState.phone ? `+976 ${userState.phone} (Баталгаажсан)` : "-";
+      document.getElementById('profSchoolGrade').textContent = `${userState.schoolGrade}-р анги`;
+      document.getElementById('profAssignedGrade').textContent = `${userState.currentGrade}-р анги`;
+
+      const recap = document.getElementById('profScoreRecap');
+      recap.innerHTML = '';
+      if (userState.diagnosticReport && userState.diagnosticReport.weakTopics) {
+        const list = userState.diagnosticReport.weakTopics;
+        if (list.length > 0) {
+          list.forEach(t => {
+            const p = document.createElement('p');
+            p.className = "flex items-center gap-1.5 text-slate-700";
+            p.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> ${t}`;
+            recap.appendChild(p);
+          });
+        } else {
+          recap.innerHTML = '<span class="text-emerald-600 font-bold">Бүх суурь сэдвүүдийг бүрэн эзэмшсэн.</span>';
+        }
+      } else {
+        recap.innerHTML = '<span class="text-slate-400">Шалгалтын дүн олдсонгүй.</span>';
+      }
+
+      document.getElementById('profileModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profileModal').classList.add('hidden');
+    }
+
+    function retakeDiagnostic() {
+      if (confirm("Түвшин тогтоох 30 асуулттай сорилыг дахин өгөх үү?")) {
+        closeProfileModal();
+        openDiagnosticTest();
+      }
+    }
+
+    function switchAccount() {
+      if (confirm("Өөр утасны дугаараар шинээр бүртгүүлэх үү? (Одоогийн мэдээлэл цэвэрлэгдэнэ)")) {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      }
+    }
+
+    /* -------------------------------------------------------------
+       7. LEARNING ROADMAP
+    ------------------------------------------------------------- */
+    let selectedGradeView = 6;
+
+    function renderGradePills() {
+      const container = document.getElementById('gradePillsContainer');
+      container.innerHTML = '';
+      GRADE_CONFIG.forEach(item => {
+        const btn = document.createElement('button');
+        const isActive = item.grade === selectedGradeView;
+        btn.className = `px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
+          isActive ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+        }`;
+        btn.innerHTML = `<span>${item.label}</span> <span class="opacity-70 text-[10px]">(${item.count})</span>`;
+        btn.onclick = () => {
+          selectedGradeView = item.grade;
+          renderGradePills();
+          renderTopicNodes();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderTopicNodes() {
+      const container = document.getElementById('topicNodesContainer');
+      container.innerHTML = '';
+
+      const topics = ALL_TOPICS.filter(t => t.grade === selectedGradeView);
+
+      topics.forEach((topic, idx) => {
+        const offsets = [-35, 0, 35, 0];
+        const offset = offsets[idx % offsets.length];
+
+        const nodeWrapper = document.createElement('div');
+        nodeWrapper.className = 'flex flex-col items-center group cursor-pointer transition-transform duration-200';
+        nodeWrapper.style.transform = `translateX(${offset}px)`;
+
+        const isUnlocked = topic.unlocked || userState.completedTopicIds.includes(topic.id);
+        const isCompleted = topic.completed;
+
+        let nodeColor = 'bg-slate-200 text-slate-400 border-slate-300';
+        if (isCompleted) {
+          nodeColor = 'bg-emerald-500 text-white border-emerald-600 shadow-emerald-200 shadow-md';
+        } else if (isUnlocked) {
+          nodeColor = 'bg-indigo-600 text-white border-indigo-700 shadow-indigo-200 shadow-lg node-pulse';
+        }
+
+        nodeWrapper.innerHTML = `
+          <div class="w-16 h-16 rounded-3xl border-b-4 flex items-center justify-center font-black text-lg transition-all group-hover:scale-105 active:scale-95 ${nodeColor}">
+            ${isCompleted ? '<i data-lucide="check" class="w-7 h-7 stroke-[3]"></i>' : (isUnlocked ? `<i data-lucide="play" class="w-7 h-7 fill-white pl-0.5"></i>` : '<i data-lucide="lock" class="w-6 h-6 opacity-60"></i>')}
+          </div>
+          <div class="mt-2 text-center max-w-[170px]">
+            <span class="text-xs font-bold text-slate-800 line-clamp-2 leading-tight">${topic.title}</span>
+            <span class="text-[10px] text-slate-400 block mt-0.5">${topic.index} / ${topics.length} дасгал</span>
+          </div>
+        `;
+
+        if (isUnlocked) {
+          nodeWrapper.onclick = () => startPractice(topic);
+        }
+
+        container.appendChild(nodeWrapper);
+      });
+
+      lucide.createIcons();
+    }
+
+    /* -------------------------------------------------------------
+       8. PRACTICE ENGINE (15 Problems, Mastery >= 85%, Redo Queue)
+    ------------------------------------------------------------- */
+    let currentTopic = null;
+    let practiceQueue = [];
+    let initialCount = 15;
+    let totalAnswered = 0;
+    let totalCorrect = 0;
+    let activeQuestion = null;
+
+    function generate15Problems(topic) {
+      const list = [];
+      for (let i = 1; i <= 15; i++) {
+        let diff = 'easy';
+        let latexQ = '';
+        let optA = '', optB = '', optC = '', optD = '';
+        let correct = 'А';
+        let steps = [];
+
+        if (i <= 4) {
+          diff = 'easy';
+          latexQ = `\\text{Бодлого ${i}: } \\frac{${i}}{5} + \\frac{2}{5} = ?`;
+          optA = `\\frac{${i + 2}}{5}`;
+          optB = `\\frac{${i + 2}}{10}`;
+          optC = `\\frac{${i}}{5}`;
+          optD = `\\frac{1}{5}`;
+          correct = 'А';
+          steps = [
+            `1. Ижил хуваарьтай (${5}) тул хүртвэрүүдийг нэмнэ.`,
+            `2. \\(${i} + 2 = ${i + 2}\\)`,
+            `3. Хариу: \\(\\frac{${i + 2}}{5}\\)`
+          ];
+        } else if (i <= 10) {
+          diff = 'medium';
+          latexQ = `\\text{Бодлого ${i}: } ${i}x - 6 = 2x + ${i * 2}`;
+          const sol = Math.round(((i * 2 + 6) / (i - 2 || 1)) * 10) / 10;
+          optA = `x = ${sol}`;
+          optB = `x = ${sol + 2}`;
+          optC = `x = ${sol - 1}`;
+          optD = `x = 0`;
+          correct = 'А';
+          steps = [
+            `1. \\(x\\)-тэй гишүүдийг зүүн талд, тоонуудыг баруун талд гаргана: \\((${i} - 2)x = ${i * 2} + 6\\)`,
+            `2. Тэгшитгэлийг хялбарчлан \\(x = ${sol}\\) гарна.`
+          ];
+        } else {
+          diff = 'hard';
+          latexQ = `\\text{Бодлого ${i} (ЭЕШ): } \\int_{0}^{${i - 10}} 2x \\, dx = ?`;
+          const upper = i - 10;
+          const ans = upper * upper;
+          optA = `${ans}`;
+          optB = `${ans + 4}`;
+          optC = `${ans / 2}`;
+          optD = `${ans * 2}`;
+          correct = 'А';
+          steps = [
+            `1. \\(2x\\)-ийн эх функц нь \\(x^2\\) байна.`,
+            `2. Ньютон-Лейбницийн томьёогоор: \\([x^2]_{0}^{${upper}} = ${upper}^2 - 0 = ${ans}\\)`
+          ];
+        }
+
+        list.push({
+          id: `${topic.id}_q${i}`,
+          index: i,
+          difficulty: diff,
+          questionLatex: latexQ,
+          options: [
+            { label: 'А', latex: optA },
+            { label: 'Б', latex: optB },
+            { label: 'В', latex: optC },
+            { label: 'Г', latex: optD }
+          ],
+          correct: correct,
+          steps: steps
+        });
+      }
+      return list;
+    }
+
+    function startPractice(topic) {
+      currentTopic = topic;
+      practiceQueue = generate15Problems(topic);
+      initialCount = practiceQueue.length;
+      totalAnswered = 0;
+      totalCorrect = 0;
+
+      document.getElementById('practiceTopicTitle').textContent = topic.title;
+      document.getElementById('practiceModal').classList.remove('hidden');
+
+      loadNextPracticeItem();
+    }
+
+    function loadNextPracticeItem() {
+      const solutionBox = document.getElementById('solutionBox');
+      solutionBox.classList.add('hidden');
+      document.getElementById('btnContinuePractice').disabled = true;
+
+      if (practiceQueue.length === 0) {
+        finishPractice();
+        return;
+      }
+
+      activeQuestion = practiceQueue.shift();
+      totalAnswered++;
+
+      document.getElementById('practiceProgressBadge').textContent = `Бодлого: ${totalAnswered} / ${initialCount}`;
+      const progressPercent = Math.min(100, Math.round((totalAnswered / initialCount) * 100));
+      document.getElementById('practiceProgressBar').style.width = `${progressPercent}%`;
+
+      const diffTag = document.getElementById('practiceDifficultyTag');
+      if (activeQuestion.difficulty === 'easy') {
+        diffTag.textContent = "Хялбар түвшин (Үндсэн томьёо)";
+        diffTag.className = "text-xs font-bold uppercase tracking-wider px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-md border border-emerald-200";
+      } else if (activeQuestion.difficulty === 'medium') {
+        diffTag.textContent = "Дунд түвшин (Хэрэглээний дасгал)";
+        diffTag.className = "text-xs font-bold uppercase tracking-wider px-2.5 py-1 bg-amber-50 text-amber-600 rounded-md border border-amber-200";
+      } else {
+        diffTag.textContent = "Ахисан түвшин / ЭЕШ";
+        diffTag.className = "text-xs font-bold uppercase tracking-wider px-2.5 py-1 bg-rose-50 text-rose-600 rounded-md border border-rose-200";
+      }
+
+      const qContainer = document.getElementById('practiceQuestionText');
+      try {
+        qContainer.innerHTML = katex.renderToString(activeQuestion.questionLatex, { displayMode: true, throwOnError: false });
+      } catch (e) {
+        qContainer.textContent = activeQuestion.questionLatex;
+      }
+
+      const optContainer = document.getElementById('practiceOptionsContainer');
+      optContainer.innerHTML = '';
+      activeQuestion.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = "w-full p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 bg-white text-slate-800 font-medium text-left transition flex items-center justify-between group";
+        
+        let optMathHtml = '';
+        try {
+          optMathHtml = katex.renderToString(opt.latex, { throwOnError: false });
+        } catch {
+          optMathHtml = opt.latex;
+        }
+
+        btn.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-xl bg-slate-100 group-hover:bg-indigo-50 text-slate-600 group-hover:text-indigo-600 flex items-center justify-center font-bold text-sm">${opt.label}</span>
+            <span class="text-base">${optMathHtml}</span>
+          </div>
+        `;
+        btn.onclick = () => selectPracticeAnswer(btn, opt.label);
+        optContainer.appendChild(btn);
+      });
+
+      document.getElementById('mistakeQueueCount').textContent = `Алдаа залруулах дараалал: ${practiceQueue.length}`;
+      lucide.createIcons();
+    }
+
+    function selectPracticeAnswer(btnElement, selectedLabel) {
+      const optButtons = document.querySelectorAll('#practiceOptionsContainer button');
+      optButtons.forEach(b => b.disabled = true);
+
+      const isCorrect = selectedLabel === activeQuestion.correct;
+      const solutionBox = document.getElementById('solutionBox');
+      const btnContinue = document.getElementById('btnContinuePractice');
+
+      if (isCorrect) {
+        btnElement.classList.remove('border-slate-200');
+        btnElement.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+        totalCorrect++;
+        userState.xp += 20;
+        saveState();
+        btnContinue.disabled = false;
+        btnContinue.focus();
+      } else {
+        btnElement.classList.remove('border-slate-200');
+        btnElement.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+
+        const stepsContainer = document.getElementById('solutionStepsContainer');
+        stepsContainer.innerHTML = '';
+        activeQuestion.steps.forEach(step => {
+          const stepDiv = document.createElement('div');
+          stepDiv.innerHTML = step;
+          stepsContainer.appendChild(stepDiv);
+        });
+
+        renderMathInElement(stepsContainer, {
+          delimiters: [
+            {left: '\\(', right: '\\)', display: false},
+            {left: '\\[', right: '\\]', display: true}
+          ]
+        });
+
+        solutionBox.classList.remove('hidden');
+
+        const variant = JSON.parse(JSON.stringify(activeQuestion));
+        variant.id = variant.id + '_redo';
+        variant.questionLatex = `\\text{[Дахин бататгах]} \\; ` + variant.questionLatex;
+        practiceQueue.push(variant);
+
+        btnContinue.disabled = false;
+        btnContinue.focus();
+      }
+    }
+
+    function nextPracticeQuestion() {
+      loadNextPracticeItem();
+    }
+
+    function finishPractice() {
+      closePracticeModal();
+      const accuracy = Math.round((totalCorrect / Math.max(totalAnswered, 1)) * 100);
+
+      if (accuracy >= 85) {
+        alert(`Баяр хүргэе! Та уг сэдвийг ${accuracy}% амжилттай эзэмшлээ! Дараагийн сэдэв нээгдлээ.`);
+        currentTopic.completed = true;
+        currentTopic.accuracy = accuracy;
+        if (!userState.completedTopicIds.includes(currentTopic.id)) {
+          userState.completedTopicIds.push(currentTopic.id);
+        }
+
+        const currIdx = ALL_TOPICS.findIndex(t => t.id === currentTopic.id);
+        if (currIdx !== -1 && currIdx + 1 < ALL_TOPICS.length) {
+          ALL_TOPICS[currIdx + 1].unlocked = true;
+        }
+        userState.xp += 100;
+        saveState();
+        renderTopicNodes();
+      } else {
+        alert(`Таны гүйцэтгэл: ${accuracy}%. Эзэмших шалгуур (85%) хүрээгүй тул сэдвийг дахин бодож алдаагаа залруулна уу.`);
+      }
+    }
+
+    function closePracticeModal() {
+      document.getElementById('practiceModal').classList.add('hidden');
+    }
+
+    function toggleTheoryDrawer() {
+      const modal = document.getElementById('theoryModal');
+      const isHidden = modal.classList.contains('hidden');
+      if (isHidden) {
+        const content = document.getElementById('theoryContent');
+        content.innerHTML = `
+          <div class="p-3 bg-indigo-50/70 rounded-xl border border-indigo-100">
+            <h4 class="font-bold text-indigo-900 mb-1">Сэдвийн дөхөм дүрэм</h4>
+            <p>Бутархайг нэмэхдээ ижил хуваарьтай бол хүртвэрийг нэмж, хуваарийг хэвээр үлдээнэ: \\[\\frac{a}{c} + \\frac{b}{c} = \\frac{a+b}{c}\\]</p>
+          </div>
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <h4 class="font-bold text-slate-800 mb-1">Шугаман тэгшитгэл бодох дараалал:</h4>
+            <p>1. Хаалт задлах ба ижил төстэй гишүүдийг эмхэтгэх.<br>2. Хувьсагчтай гишүүдийг зүүн талд, тоонуудыг баруун талд гаргах.</p>
+          </div>
+        `;
+        renderMathInElement(content, {
+          delimiters: [
+            {left: '\\[', right: '\\]', display: true},
+            {left: '\\(', right: '\\)', display: false}
+          ]
+        });
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    /* -------------------------------------------------------------
+       9. DAILY REVIEW (SPACED REPETITION)
+    ------------------------------------------------------------- */
+    const REVIEW_ITEMS = [
+      { q: "\\frac{2}{3} + \\frac{1}{4} = ?", opts: ["\\frac{11}{12}", "\\frac{3}{7}", "\\frac{3}{12}", "\\frac{8}{12}"], ans: "А" },
+      { q: "x^2 - 9 = 0 \\implies x = ?", opts: ["\\pm 3", "3", "9", "-3"], ans: "А" },
+      { q: "\\log_3 27 = ?", opts: ["3", "9", "1", "6"], ans: "А" }
+    ];
+    let reviewIdx = 0;
+
+    function openDailyReview() {
+      reviewIdx = 0;
+      document.getElementById('dailyReviewModal').classList.remove('hidden');
+      loadReviewQuestion();
+    }
+
+    function closeDailyReview() {
+      document.getElementById('dailyReviewModal').classList.add('hidden');
+    }
+
+    function loadReviewQuestion() {
+      if (reviewIdx >= REVIEW_ITEMS.length) {
+        userState.xp += 50;
+        saveState();
+        alert("Өдрийн сэргээх дасгалыг амжилттай дуусгалаа! +50 XP нэмэгдлээ.");
+        closeDailyReview();
+        return;
+      }
+      const item = REVIEW_ITEMS[reviewIdx];
+      const qContainer = document.getElementById('reviewQuestionContainer');
+      qContainer.innerHTML = katex.renderToString(item.q, { displayMode: true, throwOnError: false });
+
+      const optContainer = document.getElementById('reviewOptionsContainer');
+      optContainer.innerHTML = '';
+      item.opts.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = "p-3 bg-white border border-slate-200 hover:border-indigo-500 rounded-xl font-bold text-slate-700 transition";
+        btn.innerHTML = katex.renderToString(opt, { throwOnError: false });
+        btn.onclick = () => {
+          reviewIdx++;
+          loadReviewQuestion();
+        };
+        optContainer.appendChild(btn);
+      });
+    }
+
+    /* -------------------------------------------------------------
+       10. APP ENTRYPOINT
+    ------------------------------------------------------------- */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateUI();
+      lucide.createIcons();
+      setupOtpInputListeners();
+      checkUserFlowOnStartup();
+    });
+  </script>
+</body>
+</html>
